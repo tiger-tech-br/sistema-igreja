@@ -4,6 +4,7 @@ node_modules
 !.env.example
 qrcodes/*.png
 backups/
+deploy/hostinger/.migration-private/
 *.dump
 *.backup
 coverage/

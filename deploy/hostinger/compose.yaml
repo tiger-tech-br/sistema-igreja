@@ -4,10 +4,9 @@ services:
   db:
     image: postgres:18-bookworm
     restart: unless-stopped
-    environment:
-      POSTGRES_DB: igreja
-      POSTGRES_USER: igreja
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configure a senha do banco da igreja}
+    env_file:
+      - path: .env.db
+        format: raw
     volumes:
       - postgres_data:/var/lib/postgresql
     networks:
@@ -37,24 +36,19 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    env_file:
+      - path: .env.app
+        format: raw
     environment:
       NODE_ENV: production
       PORT: "3000"
       APP_URL: https://sistema-igreja.tigertech.dev.br
       TRUST_PROXY_HOPS: "1"
-      SESSION_SECRET: ${SESSION_SECRET:?Copie o segredo atual do sistema para a configuração privada}
       DATABASE_URL: ""
       DB_HOST: db
       DB_PORT: "5432"
       DB_NAME: igreja
       DB_USER: igreja
-      DB_PASSWORD: ${POSTGRES_PASSWORD:?Configure a senha do banco da igreja}
-      PRIVACY_CONTROLLER: ${PRIVACY_CONTROLLER:?Informe o controlador atual do cadastro}
-      PRIVACY_EMAIL: ${PRIVACY_EMAIL:?Informe o contato atual de privacidade}
-      RESEND_API_KEY: ${RESEND_API_KEY:-}
-      EMAIL_FROM: ${EMAIL_FROM:-}
-      LOGIN_MAX_ATTEMPTS: ${LOGIN_MAX_ATTEMPTS:-5}
-      LOGIN_BLOCK_MINUTES: ${LOGIN_BLOCK_MINUTES:-15}
     ports:
       - "127.0.0.1:3100:3000"
     volumes:
