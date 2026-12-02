@@ -14,6 +14,52 @@ test('aceita os QR existentes e rejeita host externo, IDs inválidos e parâmetr
   for (const value of ['https://outro.example/validar?id=42', '/validar?id=0', '/validar?id=-1', '/validar?id=42&id=43', '/validar?id=1#outro', '/validar?id=12345678901', 'https://igreja.example@outro.example/validar?id=1', 'javascript:alert(1)', 'qualquer texto']) assert.equal(memberIdFromQr(value, serverUrl), null, value);
 });
 
+test('credenciais antigas aceitam somente a origem HTTPS legada e preservam a validação do QR', () => {
+  const currentServer = 'https://sistema-igreja.tigertech.dev.br';
+  const legacyServer = 'https://sistema-igreja-production.up.railway.app';
+  assert.equal(memberIdFromQr(`${currentServer}/validar?id=42`, currentServer), '42');
+  assert.equal(memberIdFromQr(`${legacyServer}/validar?id=42`, currentServer), '42');
+  for (const value of [
+    'http://sistema-igreja-production.up.railway.app/validar?id=42',
+    'https://sistema-igreja-production.up.railway.app:444/validar?id=42',
+    'https://sistema-igreja-production.up.railway.app.evil.example/validar?id=42',
+    'https://sub.sistema-igreja-production.up.railway.app/validar?id=42',
+    'https://outro-projeto.up.railway.app/validar?id=42',
+    'https://sistema-igreja-production.up.railway.app@evil.example/validar?id=42',
+    'https://usuario@sistema-igreja-production.up.railway.app/validar?id=42',
+    'https://usuario:senha@sistema-igreja-production.up.railway.app/validar?id=42',
+    `${legacyServer}/validar/outro?id=42`,
+    `${legacyServer}/validar/?id=42`,
+    `${legacyServer}/validar?id=42#outro`,
+    `${legacyServer}/validar`,
+    `${legacyServer}/validar?id=`,
+    `${legacyServer}/validar?id=0`,
+    `${legacyServer}/validar?id=-1`,
+    `${legacyServer}/validar?id=01`,
+    `${legacyServer}/validar?id=1.5`,
+    `${legacyServer}/validar?id=12345678901`,
+    `${legacyServer}/validar?id=42&id=42`,
+    `${legacyServer}/validar?id=42&%69d=43`,
+    `${legacyServer}/validar?id=42%2Foutro`
+  ]) assert.equal(memberIdFromQr(value, currentServer), null, value);
+});
+
+test('leitura da URL antiga envia só o ID à API configurada no novo servidor', async () => {
+  const currentServer = 'https://sistema-igreja.tigertech.dev.br';
+  const calls = [];
+  const api = new ReaderApi(currentServer, async (url, options) => {
+    calls.push({ url, options });
+    return { ok: true, status: 200, json: async () => ({ success: true, data: { id: '42' } }) };
+  });
+  const controller = new ScanController({ serverUrl: currentServer, register: id => api.register(id) });
+  controller.activate();
+  assert.equal(await controller.read('https://sistema-igreja-production.up.railway.app/validar?id=42&redirect=https%3A%2F%2Foutro.example'), 'confirmed');
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, `${currentServer}/api/leitor/presenca/42`);
+  assert.equal(calls[0].options.method, 'POST');
+  assert.deepEqual(JSON.parse(calls[0].options.body), {});
+});
+
 test('aguarda servidor, impede envios paralelos e permite próximo membro sem espera artificial', async () => {
   const pending = deferred(), states = [], calls = [];
   const controller = new ScanController({ serverUrl, register: id => { calls.push(id); return calls.length === 1 ? pending.promise : Promise.resolve({ id, nome: 'Outro membro' }); }, onState: state => states.push(state), now: () => 1000 });

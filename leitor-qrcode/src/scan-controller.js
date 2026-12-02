@@ -1,4 +1,6 @@
 const MEMBER_ID = /^[1-9]\d{0,9}$/;
+// Credenciais impressas antes da migração conservam esta origem; só o ID é enviado à API atual.
+const LEGACY_SERVER_ORIGIN = 'https://sistema-igreja-production.up.railway.app';
 
 export function memberIdFromQr(raw, serverUrl) {
   if (typeof raw !== 'string' || raw.length > 2048) return null;
@@ -10,7 +12,7 @@ export function memberIdFromQr(raw, serverUrl) {
   try {
     const base = new URL(serverUrl);
     const url = new URL(value, base);
-    if (url.origin !== base.origin || url.pathname !== '/validar' || url.username || url.password || url.hash) return null;
+    if ((url.origin !== base.origin && url.origin !== LEGACY_SERVER_ORIGIN) || url.pathname !== '/validar' || url.username || url.password || url.hash) return null;
     const ids = url.searchParams.getAll('id');
     return ids.length === 1 && MEMBER_ID.test(ids[0]) ? ids[0] : null;
   } catch { return null; }

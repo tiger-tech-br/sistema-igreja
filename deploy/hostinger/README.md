@@ -1,10 +1,12 @@
 # Migração para a VPS Hostinger
 
-Infraestrutura para `sistema-igreja.tigertech.dev.br`, sem alterações nas funcionalidades. A cópia inicial do banco foi restaurada e a aplicação respondeu HTTP 200 internamente na VPS. A publicação do domínio e a cópia final ainda dependem da execução das etapas finais abaixo. O arquivo Compose não cria nem modifica o proxy existente.
+Infraestrutura para `sistema-igreja.tigertech.dev.br`, sem alterações no layout. Em 02/12/2026, a cópia final do banco foi restaurada e conferida, a aplicação ficou saudável e o domínio foi publicado com HTTPS. O site, `/leitor/` e `/minha-credencial/` também responderam HTTP 200 em consultas externas. A página de login administrativo respondeu 200 e a API do leitor exigiu autenticação (401 sem login). A validação autenticada em aparelhos reais ainda precisa ser concluída. O arquivo Compose não cria nem modifica o proxy existente.
 
 O escopo é a hospedagem do sistema e do banco na VPS. O envio de e-mails continua pelo Resend, com sua chave API, remetente e templates existentes.
 
 A imagem `sistema-igreja-runtime:local` foi construída com sucesso na VPS a partir do commit `ad6f8d44005db8fc789ae0a7cc400fee80d03b64`. As mudanças posteriores nesta pasta configuram a execução, importação e publicação, sem exigir reconstruir essa imagem. Os arquivos privados de configuração já foram importados; a chave do Resend não precisa ser digitada novamente.
+
+Depois da publicação, os aplicativos foram preparados na versão 1.4.1 para o novo endereço. Essa alteração exige recompilar os APKs e a imagem web: o leitor atualizado reconhece também os QR Codes antigos do endereço HTTPS exato do Railway, extrai somente seu identificador e registra no servidor novo. Não acessa a URL antiga, não aceita origens arbitrárias e não modifica a regra de presença. A interface web segue o próprio domínio. Os APKs instalados anteriormente continuam no Railway até serem substituídos e exigirão novo login ao mudar de servidor.
 
 ## Ambiente confirmado em 30/11/2026
 
@@ -45,8 +47,8 @@ Na primeira preparação, o comando `bash deploy/hostinger/preparar-banco-inicia
 9. Criar no DNS autoritativo do domínio o registro A `sistema-igreja` → `187.53.115.106`. O DNS consultado aponta para o Registro.br. Não substituir os registros do PetCore, Beauty Barber Studio, e-mail ou domínio principal; conferir possíveis registros AAAA conflitantes desse mesmo subdomínio.
 10. Executar as etapas finais descritas abaixo. Manter o volume e os certificados existentes. Não parar o Caddy ou os outros projetos.
 11. Conferir HTTPS, login administrativo e de membro, envio de e-mail, presenças, perfis, acesso do leitor/PWA pelo Safari e os sites dos outros projetos.
-12. Gerar e instalar os dois APKs com o novo endereço (`VITE_SERVER_URL=https://sistema-igreja.tigertech.dev.br`), mantendo a assinatura e aumentando suas versões. Os APKs já instalados ainda apontam para o Railway. O novo endereço exige novo login por causa do vínculo da sessão salva com o servidor.
-13. QR Codes impressos e PDFs antigos contêm o endereço do Railway. Reemitir esses documentos ou implementar e testar compatibilidade restrita com a origem antiga no leitor; não aceitar origens arbitrárias. QR Codes gerados no novo servidor usam o `APP_URL` novo. Não encerrar o Railway antes de resolver essa etapa e a atualização dos aplicativos.
+12. Gerar e instalar os dois APKs 1.4.1 com o novo endereço (`VITE_SERVER_URL=https://sistema-igreja.tigertech.dev.br`), mantendo a assinatura e aumentando suas versões. Os APKs já instalados ainda apontam para o Railway. O novo endereço exige novo login por causa do vínculo da sessão salva com o servidor.
+13. Reconstruir a imagem da aplicação para disponibilizar a compatibilidade dos QR Codes antigos também no leitor web/PWA. O leitor 1.4.1 aceita a origem antiga exata; QR Codes gerados no novo servidor usam o `APP_URL` novo. Testar QR antigo e novo antes de encerrar o Railway.
 14. Configurar e testar backup recorrente do banco da igreja, com cópia protegida fora desta VPS e teste de restauração. Após validar a migração completa e preservar uma cópia final recuperável, encerrar os serviços e a cobrança do Railway.
 
 Em falha antes da mudança, manter o serviço de origem. Depois de permitir gravações na VPS, não voltar ao banco antigo sem reconciliar os registros novos. Não usar `docker compose down -v`, remover volumes ou executar operações globais de limpeza durante esta migração.

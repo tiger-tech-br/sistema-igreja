@@ -2,6 +2,8 @@
 
 Aplicativo exclusivo para administradores autorizados: entrar com a conta administrativa, ler o QR Code do membro e confirmar a presença no servidor do Sistema Igreja. A câmera permanece aberta entre as leituras para atender o próximo membro rapidamente.
 
+**Atualização 1.4.1, código Android 6:** servidor padrão atualizado para `https://sistema-igreja.tigertech.dev.br`. Credenciais impressas com o endereço HTTPS antigo do Railway continuam sendo lidas; somente o ID é extraído, e a presença é enviada ao servidor configurado no aplicativo.
+
 **Atualização 1.4.0, código Android 5:** puxe a tela de cima para baixo para conferir o acesso e a conexão, na tela inicial ou na câmera. A atualização mantém a conta conectada e a última presença confirmada, sem reenviar leituras. O gesto é ignorado durante operações em andamento.
 
 **Atualização 1.3.0, código Android 4:** nome da igreja padronizado para **Assembléia de Deus** e remoção das indicações de período e faixas de horário das telas. A confirmação mostra a data e o horário real do registro. A regra interna de uma presença por membro de manhã, à tarde e à noite permanece igual.
@@ -77,17 +79,17 @@ Copy-Item -LiteralPath '.env.example' -Destination '.env'
 Exemplo de conteúdo:
 
 ```dotenv
-VITE_SERVER_URL=https://sistema-igreja-production.up.railway.app
+VITE_SERVER_URL=https://sistema-igreja.tigertech.dev.br
 ```
 
 Não coloque senhas, chaves, `SESSION_SECRET`, credenciais do banco ou outros segredos nesse arquivo. Valores `VITE_` entram nos arquivos distribuídos com o aplicativo.
 
 Quando `VITE_SERVER_URL` fica vazio:
 
-- **No APK Android:** o endereço padrão é `https://sistema-igreja-production.up.railway.app`.
+- **No APK Android:** o endereço padrão é `https://sistema-igreja.tigertech.dev.br`.
 - **No navegador:** é usado o mesmo domínio que está servindo o leitor.
 
-Mantenha o endereço público do servidor coerente com o `APP_URL` configurado no Sistema Igreja. O leitor aceita os QR Codes atuais no formato `/validar?id=ID` desse servidor, além do formato `MEMBRO:ID`. URLs de outros domínios são rejeitadas pelo leitor.
+Mantenha o endereço público do servidor coerente com o `APP_URL` configurado no Sistema Igreja. O leitor aceita os QR Codes no formato `/validar?id=ID` do servidor configurado, além do formato `MEMBRO:ID`. Para preservar credenciais impressas, também aceita a origem exata `https://sistema-igreja-production.up.railway.app`, com as mesmas validações de caminho e ID. Outras origens são rejeitadas. O leitor nunca abre a URL recebida: envia somente o ID à API do servidor configurado.
 
 O servidor deve usar HTTPS. Um endereço `localhost` no Android aponta para o próprio telefone, não para o computador. A configuração atual do APK não permite tráfego HTTP sem proteção; para o teste integrado no aparelho, utilize um servidor HTTPS com a API atualizada.
 
@@ -141,7 +143,7 @@ O script `scripts/build-android.mjs`:
 2. Atualiza `android/local.properties` com o caminho local do SDK.
 3. Compila os arquivos web e sincroniza o Capacitor.
 4. Executa a compilação Android `assembleDebug`.
-5. Copia o APK para `leitor-qrcode/artifacts/igreja-leitor-v1.4.0-debug.apk`.
+5. Copia o APK para `leitor-qrcode/artifacts/igreja-leitor-v1.4.1-debug.apk`.
 
 Se a instalação do SDK ou do Studio estiver em outro local, ajuste as variáveis para aquela sessão do PowerShell e repita a geração:
 
@@ -155,7 +157,7 @@ O arquivo gerado é um **APK de testes, assinado com chave de depuração**. Ser
 
 ## Instalar o APK no Android
 
-1. Transfira `artifacts/igreja-leitor-v1.4.0-debug.apk` para o telefone.
+1. Transfira `artifacts/igreja-leitor-v1.4.1-debug.apk` para o telefone.
 2. Abra esse arquivo pelo aplicativo de arquivos do aparelho.
 3. Se o Android pedir permissão para instalar dessa origem, permita apenas ao aplicativo usado para abrir esse APK conhecido. Depois da instalação, essa permissão pode ser desativada novamente.
 4. Abra **Leitor de presenças** e use **Entrar** com uma conta administrativa autorizada.
@@ -163,12 +165,12 @@ O arquivo gerado é um **APK de testes, assinado com chave de depuração**. Ser
 6. Apresente um QR Code de membro e aguarde a confirmação enviada pelo servidor. A câmera continua aberta para o próximo membro.
 7. Use **Voltar** para fechar a câmera e retornar à tela inicial mantendo a conta conectada. **Sair**, disponível na tela inicial e na câmera, encerra o acesso e retorna ao login.
 
-Esta atualização Android é a versão **1.4.0**, código **5**. O identificador do aplicativo e a assinatura de testes permanecem os mesmos, permitindo atualizar a instalação anterior com essa assinatura.
+Esta atualização Android é a versão **1.4.1**, código **6**. O identificador do aplicativo e a assinatura de testes permanecem os mesmos, permitindo atualizar a instalação anterior com essa assinatura.
 
 Como alternativa, com telefone conectado por USB e depuração autorizada, o APK pode ser instalado pelo Platform Tools:
 
 ```powershell
-& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r '.\artifacts\igreja-leitor-v1.4.0-debug.apk'
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r '.\artifacts\igreja-leitor-v1.4.1-debug.apk'
 ```
 
 A versão final deverá usar uma chave de assinatura própria, mantida em local privado, com cópia de segurança e senhas fora do repositório. Esse preparo será feito em uma etapa posterior; não compartilhe a chave nem a senha no aplicativo. Atualizações do mesmo aplicativo devem manter a assinatura correspondente. Consulte a [documentação de assinatura Android](https://developer.android.com/studio/publish/app-signing).

@@ -2,6 +2,8 @@
 
 Aplicativo Android exclusivo do membro, separado do **Leitor de presenças** do administrador. Nome no aparelho: **Minha credencial**. Pacote: `br.com.assembleiadedeus.membro`. O ícone claro com cartão de identificação diferencia este aplicativo do leitor escuro. Os dois podem ser instalados juntos.
 
+**Atualização 1.4.1, código Android 9:** servidor padrão atualizado para `https://sistema-igreja.tigertech.dev.br`, preservando os fluxos e a interface existentes.
+
 **Atualização 1.4.0, código Android 8:** a página **Minha conta** exibe os dados pessoais, contatos e informações do cadastro na igreja. Campos opcionais sem preenchimento ficam ocultos; os dados principais ausentes aparecem como **Não informado**. A exclusão da própria conta fica em uma seção separada no final. Puxar a tela para atualizar consulta novamente os dados, preservando o login e o formulário de exclusão. Esta versão permite consultar os dados; alterações cadastrais continuam pelos fluxos já existentes.
 
 **Atualização 1.3.0, código Android 7:** puxe a tela de cima para baixo para atualizar o QR Code ou a credencial, mantendo a conta conectada. Os novos cadastros recebem matrículas com 8 números aleatórios. A data de nascimento continua digitável em **DD/MM/AAAA**.
@@ -39,7 +41,7 @@ Uma falha de rede nunca produz confirmação. Ao ir para segundo plano, as consu
 
 ## Servidor obrigatório
 
-**O APK exige a atualização correspondente do Sistema Igreja no servidor.** Gerar ou instalar o APK não instala a API nem a migração no Railway.
+**O APK exige a atualização correspondente do Sistema Igreja no servidor.** Gerar ou instalar o APK não instala a API nem a migração no servidor.
 
 Arquivos do servidor desta etapa incluem:
 
@@ -84,7 +86,7 @@ Na pasta `membro-app`, instale as versões registradas:
 npm ci
 ```
 
-O servidor padrão do Android é `https://sistema-igreja-production.up.railway.app`. Para outro endereço HTTPS, copie `.env.example` para `.env` nesta pasta e ajuste `VITE_SERVER_URL`. É uma configuração pública: não inclua senhas, chaves ou dados de banco. Alterações nesse endereço exigem recompilar o aplicativo.
+O servidor padrão do Android é `https://sistema-igreja.tigertech.dev.br`. Para outro endereço HTTPS, copie `.env.example` para `.env` nesta pasta e ajuste `VITE_SERVER_URL`. É uma configuração pública: não inclua senhas, chaves ou dados de banco. Alterações nesse endereço exigem recompilar o aplicativo.
 
 O SDK é procurado em `%LOCALAPPDATA%\Android\Sdk` e o Java em `C:\Program Files\Android\Android Studio\jbr`. `ANDROID_HOME`/`ANDROID_SDK_ROOT` e `JAVA_HOME` têm preferência quando configurados.
 
@@ -99,7 +101,7 @@ npm run build:apk
 
 O comando compila a interface, sincroniza o projeto Android, executa `assembleDebug` e entrega:
 
-`artifacts/minha-credencial-v1.4.0-debug.apk`
+`artifacts/minha-credencial-v1.4.1-debug.apk`
 
 Para abrir o projeto Android existente:
 

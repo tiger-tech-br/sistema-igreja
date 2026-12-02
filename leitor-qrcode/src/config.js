@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 
 const configured = import.meta.env.VITE_SERVER_URL?.trim();
-const defaultServer = 'https://sistema-igreja-production.up.railway.app';
+const defaultServer = 'https://sistema-igreja.tigertech.dev.br';
 export const SERVER_URL = (configured || (Capacitor.isNativePlatform() ? defaultServer : window.location.origin)).replace(/\/$/, '');
 
 const server = new URL(SERVER_URL);
