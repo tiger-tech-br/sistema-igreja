@@ -1,10 +1,10 @@
 # Migração para a VPS Hostinger
 
-Preparação de infraestrutura para `sistema-igreja.tigertech.dev.br`, sem alterações nas funcionalidades. **A instalação e a troca do serviço ainda não foram realizadas.** O arquivo Compose não cria nem modifica o proxy existente.
+Infraestrutura para `sistema-igreja.tigertech.dev.br`, sem alterações nas funcionalidades. A cópia inicial do banco foi restaurada e a aplicação respondeu HTTP 200 internamente na VPS. A publicação do domínio e a cópia final ainda dependem da execução das etapas finais abaixo. O arquivo Compose não cria nem modifica o proxy existente.
 
 O escopo é a hospedagem do sistema e do banco na VPS. O envio de e-mails continua pelo Resend, com sua chave API, remetente e templates existentes.
 
-A imagem `sistema-igreja-runtime:local` foi construída com sucesso na VPS a partir do commit `ad6f8d44005db8fc789ae0a7cc400fee80d03b64`. As mudanças posteriores nesta pasta configuram a execução e a importação, sem exigir reconstruir essa imagem. Banco e aplicação da igreja ainda precisam ser iniciados nas etapas abaixo.
+A imagem `sistema-igreja-runtime:local` foi construída com sucesso na VPS a partir do commit `ad6f8d44005db8fc789ae0a7cc400fee80d03b64`. As mudanças posteriores nesta pasta configuram a execução, importação e publicação, sem exigir reconstruir essa imagem. Os arquivos privados de configuração já foram importados; a chave do Resend não precisa ser digitada novamente.
 
 ## Ambiente confirmado em 30/11/2026
 
@@ -23,6 +23,8 @@ A imagem `sistema-igreja-runtime:local` foi construída com sucesso na VPS a par
 - `.env.example`: modelo do identificador da imagem, sem segredos. `app.env.example` e `db.env.example` documentam os arquivos privados `.env.app` e `.env.db`, lidos pelo Compose no formato `raw` para preservar cifrões, aspas e barras dos valores. Essa opção exige Compose 2.30 ou superior (a VPS tem 5.7.1).
 - `configurar-migracao.cjs`: recebe a configuração privada pela entrada padrão, gera uma senha exclusiva para o novo banco e prepara os arquivos com permissão `600`, sem sobrescrever configurações existentes. Os dados temporários de acesso à origem ficam na pasta privada `.migration-private` (`700`), excluída do Git e do contexto de construção. A conexão pública de origem exige TLS (`require`, `verify-ca` ou `verify-full`), sem fallback para texto aberto. Não imprime senhas ou tokens.
 - `preparar-banco-inicial.sh`: conduz a primeira importação privada, inicia apenas o PostgreSQL da igreja, confere que o destino está vazio, salva um dump inicial via TLS e restaura em uma transação. Rejeita projeto, volume ou configuração privada preexistentes. O backup e os diagnósticos permanecem em diretório privado. O site não é iniciado por esse comando; a origem permanece disponível até a mudança definitiva.
+- `copiar-banco-final.sh`: com a origem sem gravações, salva a cópia final e um backup do destino. Para somente a aplicação da igreja, substitui a cópia inicial em uma transação, compara tabelas, migrações e sequências e só então reinicia a aplicação. Não altera os arquivos privados de configuração nem a origem. Um marcador impede repetir a cópia depois do sucesso.
+- `publicar-dominio.sh` e `publicar-dominio.cjs`: depois da cópia final, salvam backups privados do Caddy ativo e do arquivo de inicialização, preparam uma rota de host exato para a igreja e acrescentam o domínio à política TLS existente, preservando seus emissores. Exigem a estrutura conferida do Caddy 2.11.9 e igualdade semântica entre arquivo e ativo. Validam o candidato com o binário existente, aplicam com `If-Match` e persistem o JSON atomicamente no volume original, mantendo proprietário e permissões. O proxy não é reiniciado e seu mount permanece somente leitura. Uma falha não deve ser seguida de repetição forçada: conferir os diagnósticos privados.
 
 Os limites iniciais são 512 MiB de memória e 0,5 CPU por serviço, com logs limitados. Devem ser acompanhados durante a validação. Os limites não se aplicam à construção da imagem; execute uma construção por vez e acompanhe os recursos.
 
@@ -41,7 +43,7 @@ Na primeira preparação, o comando `bash deploy/hostinger/preparar-banco-inicia
 7. Construir e iniciar apenas a aplicação da igreja: `docker compose --env-file .env -f compose.yaml build app` e, depois, `docker compose --env-file .env -f compose.yaml up -d app`. O `npm start` executa as migrações existentes antes do servidor.
 8. Conferir `docker compose --env-file .env -f compose.yaml ps`, a resposta em `http://127.0.0.1:3100/` e os dados restaurados. Ensaios de presença e cadastro devem usar identidades de teste autorizadas, sem alterar contas reais.
 9. Criar no DNS autoritativo do domínio o registro A `sistema-igreja` → `187.53.115.106`. O DNS consultado aponta para o Registro.br. Não substituir os registros do PetCore, Beauty Barber Studio, e-mail ou domínio principal; conferir possíveis registros AAAA conflitantes desse mesmo subdomínio.
-10. Com o serviço saudável, fazer backup privado do JSON original do Caddy, preparar uma cópia candidata com a nova rota, validar com a mesma versão do Caddy e aplicar recarga controlada. A configuração candidata deve ser revisada antes da aplicação. Manter o volume e os certificados existentes. Não parar o Caddy ou os outros projetos. As instruções exatas dependem da revisão estrutural do JSON e ainda não estão prontas para execução.
+10. Executar as etapas finais descritas abaixo. Manter o volume e os certificados existentes. Não parar o Caddy ou os outros projetos.
 11. Conferir HTTPS, login administrativo e de membro, envio de e-mail, presenças, perfis, acesso do leitor/PWA pelo Safari e os sites dos outros projetos.
 12. Gerar e instalar os dois APKs com o novo endereço (`VITE_SERVER_URL=https://sistema-igreja.tigertech.dev.br`), mantendo a assinatura e aumentando suas versões. Os APKs já instalados ainda apontam para o Railway. O novo endereço exige novo login por causa do vínculo da sessão salva com o servidor.
 13. QR Codes impressos e PDFs antigos contêm o endereço do Railway. Reemitir esses documentos ou implementar e testar compatibilidade restrita com a origem antiga no leitor; não aceitar origens arbitrárias. QR Codes gerados no novo servidor usam o `APP_URL` novo. Não encerrar o Railway antes de resolver essa etapa e a atualização dos aplicativos.
@@ -49,8 +51,25 @@ Na primeira preparação, o comando `bash deploy/hostinger/preparar-banco-inicia
 
 Em falha antes da mudança, manter o serviço de origem. Depois de permitir gravações na VPS, não voltar ao banco antigo sem reconciliar os registros novos. Não usar `docker compose down -v`, remover volumes ou executar operações globais de limpeza durante esta migração.
 
+## Cópia final e publicação
+
+A consulta ativa de 02/12/2026 confirmou HTTP 200 na API local do Caddy: servidor `srv0` em `:443`, somente o host `petcore.tigertech.dev.br` e uma política ACME para esse mesmo domínio. O DNS A da igreja já foi configurado para a VPS. A consulta usa `node:http`, com `Host` e `Origin` de `localhost:2019`: `fetch` envia `Sec-Fetch-Mode` sem `Origin` e foi recusado pelo Caddy com HTTP 403.
+
+Os dois scripts abaixo são exclusivos da VPS `srv2162451`, executados como administrador em `/opt/tigertech/sistema-igreja`. O usuário confirmou que ninguém fará cadastros, alterações ou leituras na origem durante a troca. Manter esse intervalo até validar o destino; não instalar os novos APKs para uso antes de concluí-lo.
+
+```bash
+cd /opt/tigertech/sistema-igreja &&
+bash deploy/hostinger/copiar-banco-final.sh --origem-sem-gravacoes &&
+bash deploy/hostinger/publicar-dominio.sh
+```
+
+O primeiro script salva dumps e conferências em `.migration-private/backups/final-*`, com acesso privado. A comparação é feita antes de reiniciar o app, pois sessões e outros dados operacionais podem mudar após a inicialização. Falhas depois da parada mantêm somente o app da igreja parado, preservando os backups e o diagnóstico. Não apaga banco ou volume e não altera o Resend. O segundo script exige o marcador de sucesso da cópia final, salva os arquivos do Caddy em `.migration-private/caddy-*`, valida e aplica a nova rota e verifica HTTPS com validação normal do certificado, além das respostas dos outros dois sistemas.
+
+Se houver falha após aplicar a rota, não repetir a cópia final nem voltar ao banco antigo automaticamente: a VPS pode ter recebido dados. A API e o arquivo não formam uma transação única; o script confere ambos e interrompe se detectar divergência, preservando os snapshots para análise. O Railway permanece intacto até concluir também login, e-mails, presença, atualização dos APKs e compatibilidade dos QR Codes antigos.
+
 ## Referências
 
 - [Redes entre projetos Compose](https://docs.docker.com/compose/how-tos/networking/)
 - [Imagem PostgreSQL e diretório de dados da versão 18](https://hub.docker.com/_/postgres)
 - [Validação e recarga do Caddy](https://caddyserver.com/docs/command-line)
+- [API e controle de concorrência do Caddy](https://caddyserver.com/docs/api#concurrent-config-changes)
